@@ -1,0 +1,14 @@
+# Legacy lesson reference only. Not applied by this implementation.
+# CloudFormation creates an EKS access entry for the actual deployment role instead.
+# Never overwrite node role mappings in a live aws-auth ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aws-auth
+  namespace: kube-system
+data:
+  mapRoles: |
+    - rolearn: arn:aws:iam::<ACCOUNT_ID>:role/UdacityFlaskDeployCBKubectlRole
+      username: build
+      groups:
+        - simple-jwt-api-deployers

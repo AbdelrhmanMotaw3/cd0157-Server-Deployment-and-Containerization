@@ -1,0 +1,84 @@
+AWS CloudShell observed output excerpts, 26 December 2026. These are transcribed from the actual terminal results, not generated screenshots. AWS account identifiers, IP addresses, and hostname have been redacted for public publication; the live endpoint is provided in the submission notes.
+
+Docker version 25.0.18.
+Docker image built in CloudShell with docker build -t simple-jwt-api:local .
+Container ecb182cb85ef started with Gunicorn listening on container port 8080.
+PASS GET / -> 200 Healthy
+PASS POST /auth -> 200 JWT returned (token redacted)
+PASS GET /contents -> 200 expected email and time claims
+PASS GET /contents without token -> 401
+PASS GET /contents with invalid token -> 401
+Test container stopped and removed.
+
+EKS us-east-2 cluster simple-jwt-api: ACTIVE.
+Nodegroup api-workers: ACTIVE, Issues: [].
+[NODE_HOSTNAME_REDACTED] Ready
+[NODE_HOSTNAME_REDACTED] Ready
+Both node versions v1.36.8-eks-8332631.
+
+CloudFormation stack simple-jwt-api-pipeline: CREATE_COMPLETE.
+CodePipelineGitHub CREATE_COMPLETE (logical resource name; actual source provider S3).
+CodeBuildProject CREATE_COMPLETE.
+KubectlAccessEntry CREATE_COMPLETE.
+KubectlDeploymentRole CREATE_COMPLETE.
+CodeBuildServiceRole CREATE_COMPLETE.
+
+Initial execution 6fffe922-bc50-4842-b818-3e8f80656763: Succeeded after live configuration correction.
+Build simple-jwt-api-pipeline:b3436d01-3b04-4a16-8d21-cebe450bc7d1
+13 passed in 0.13s
+Phase complete: PRE_BUILD State: SUCCEEDED
+Phase complete: BUILD State: SUCCEEDED
+Kubernetes initially rejected named image USER appuser with runAsNonRoot.
+Corrected both Dockerfile and deployment manifest to numeric non-root UID 10001, patched first release and validated corrected manifest via kubectl apply --dry-run=client.
+deployment.apps/simple-jwt-api 3/3 3 3
+pod/simple-jwt-api-75487dd77-4s2w4 1/1 Running 0
+pod/simple-jwt-api-75487dd77-8cbwc 1/1 Running 0
+pod/simple-jwt-api-75487dd77-fj2h9 1/1 Running 0
+SSM parameter injected into Kubernetes secret: JWT_SECRET: 64 bytes (value not shown).
+
+External address:
+http://[ELB_HOSTNAME_REDACTED]
+PASS GET / -> 200 Healthy
+PASS POST /auth -> 200 JWT returned (token redacted)
+PASS GET /contents -> 200 expected email and time claims
+PASS GET /contents without token -> 401
+PASS GET /contents with invalid token -> 401
+
+Second execution 969ebb6e-3050-4816-ad42-0a22a3b73754
+Build simple-jwt-api-pipeline:e2bc3e93-f0ea-4e8f-9861-18187401c0f7
+13 passed in 0.13s
+Phase complete: DOWNLOAD_SOURCE State: SUCCEEDED
+Phase complete: INSTALL State: SUCCEEDED
+Phase complete: PRE_BUILD State: SUCCEEDED
+Phase complete: BUILD State: SUCCEEDED
+
+Clean baseline result:
+BASELINE 969ebb6e-3050-4816-ad42-0a22a3b73754 Succeeded
+BASELINE_IMAGE [AWS_ACCOUNT_REDACTED].dkr.ecr.us-east-2.amazonaws.com/simple-jwt-api-pipeline-ecrdockerrepository-1zomf5pqpp5r:b7b672b298e6-2
+
+Intentional failure in a temporary archive (original test_main.py unchanged):
+NEGATIVE_EXECUTION e6c08ae1-dccf-4aca-8704-096e4ff8083c
+NEGATIVE_STATUS Failed
+AFTER_FAILURE_IMAGE [AWS_ACCOUNT_REDACTED].dkr.ecr.us-east-2.amazonaws.com/simple-jwt-api-pipeline-ecrdockerrepository-1zomf5pqpp5r:b7b672b298e6-2
+IMAGE_UNCHANGED
+Build log stream a56c2cff-fc80-477e-bcfd-898ac7c2d3e6:
+FAILED test_main.py::test_intentional_pipeline_failure - AssertionError
+1 failed, 13 passed in 0.15s
+Phase complete: PRE_BUILD State: FAILED_WITH_ABORT
+Original source.zip restored to S3.
+RECOVERY_EXECUTION f1fe65a4-d201-49c7-9a21-189dcb774842
+
+RECOVERY_STATUS Succeeded
+deployment.apps/simple-jwt-api 3/3 3 3 6m25s
+pod/simple-jwt-api-7c5dfbb46f-5wd5m 1/1 Running 0
+pod/simple-jwt-api-7c5dfbb46f-6f64n 1/1 Running 0
+pod/simple-jwt-api-7c5dfbb46f-6fx64 1/1 Running 0
+simple-jwt-api LoadBalancer [CLUSTER_IP_REDACTED] [ELB_HOSTNAME_REDACTED] 80:31207/TCP
+PASS GET / -> 200 Healthy
+PASS POST /auth -> 200 JWT returned (token redacted)
+PASS GET /contents -> 200 expected email and time claims
+PASS GET /contents without token -> 401
+PASS GET /contents with invalid token -> 401
+Final image: [AWS_ACCOUNT_REDACTED].dkr.ecr.us-east-2.amazonaws.com/simple-jwt-api-pipeline-ecrdockerrepository-1zomf5pqpp5r:b076580ff59d-4
+Final CodeBuild: simple-jwt-api-pipeline:85a3fb09-b9e4-46dc-98e8-498acef703ea
+SUCCEEDED

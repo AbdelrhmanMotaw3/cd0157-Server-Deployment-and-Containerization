@@ -1,0 +1,56 @@
+version: 0.2
+env:
+  shell: bash
+  parameter-store:
+    JWT_SECRET: JWT_SECRET
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - aws --version
+      - docker info
+      - |
+        set -euo pipefail
+        VERSION="$KUBECTL_VERSION"
+        curl -fsSLO "https://dl.k8s.io/release/${VERSION}/bin/linux/amd64/kubectl"
+        curl -fsSLO "https://dl.k8s.io/release/${VERSION}/bin/linux/amd64/kubectl.sha256"
+        echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
+        install -m 0755 kubectl /usr/local/bin/kubectl
+        kubectl version --client
+  pre_build:
+    on-failure: ABORT
+    commands:
+      - python -m pip install -r requirements.txt
+      - python -m pytest -q test_main.py
+      - |
+        set -euo pipefail
+        test -n "$JWT_SECRET"
+        TAG="$(printf "%s" "${CODEBUILD_RESOLVED_SOURCE_VERSION:-$CODEBUILD_BUILD_ID}" | sha256sum | cut -c1-12)-$CODEBUILD_BUILD_NUMBER"
+        export TAG
+        aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "${REPOSITORY_URI%%/*}"
+  build:
+    on-failure: ABORT
+    commands:
+      - docker build --tag "$REPOSITORY_URI:$TAG" .
+  post_build:
+    on-failure: ABORT
+    commands:
+      - |
+        set -euo pipefail
+        if [ "${CODEBUILD_BUILD_SUCCEEDING:-0}" != 1 ]; then
+          echo "Skipping deployment because the build or tests failed."
+          exit 1
+        fi
+        docker push "$REPOSITORY_URI:$TAG"
+        aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_DEFAULT_REGION" --role-arn "$EKS_KUBECTL_ROLE_ARN"
+        # Supply the secret via stdin rather than placing it in a shell command argument.
+        printf '%s' "$JWT_SECRET" | kubectl create secret generic simple-jwt-api-secret --from-file=JWT_SECRET=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
+        sed "s@CONTAINER_IMAGE@$REPOSITORY_URI:$TAG@g" simple_jwt_api.yml | kubectl apply -f -
+        kubectl rollout status deployment/simple-jwt-api --timeout=300s
+        kubectl get pods -l app=simple-jwt-api
+        kubectl get service simple-jwt-api
+        printf '[{"name":"simple-jwt-api","imageUri":"%s"}]' "$REPOSITORY_URI:$TAG" > build.json
+artifacts:
+  files:
+    - build.json

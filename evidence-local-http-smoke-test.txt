@@ -1,0 +1,5 @@
+PASS GET / -> 200 Healthy
+PASS POST /auth -> 200 JWT returned (token redacted)
+PASS GET /contents -> 200 expected email and time claims
+PASS GET /contents without token -> 401
+PASS GET /contents with invalid token -> 401

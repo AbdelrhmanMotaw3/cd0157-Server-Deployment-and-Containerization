@@ -1,0 +1,12 @@
+.env
+.env_file
+.env.*
+!.env.example
+.deps/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+build.json
+evidence/
+aws-auth-patch.local.yml
